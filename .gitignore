@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+instance/
+*.sqlite3
+*.db
+
+# Environment variables
+.env
+
+# Testing & Logs
+.pytest_cache/
+*.log
+
+# OS generated
+.DS_Store
+Thumbs.db

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Create New Resume | RESUMIFY AI{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 p-md-5 bg-white">
+        <div class="text-center mb-4">
+          <div class="brand-badge bg-primary text-white rounded-3 px-3 py-2 d-inline-block fw-bold fs-4 mb-2">
+            <i class="bi bi-file-earmark-plus"></i>
+          </div>
+          <h2 class="fw-bold text-dark">Create Fresh Resume</h2>
+          <p class="text-secondary small">Starts completely blank — only your own profile details and entered sections are stored.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('resume.new') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="title" class="form-label fw-semibold small text-secondary">Resume Document Title</label>
+            <input type="text" class="form-control" id="title" name="title" value="{{ title or '' }}" placeholder="e.g. Backend Engineer Resume" maxlength="150" required autofocus>
+            <div class="form-text small">Label to identify this resume version on your dashboard.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="target_role" class="form-label fw-semibold small text-secondary">Target Job Role</label>
+            <input type="text" class="form-control" id="target_role" name="target_role" value="{{ target_role or '' }}" placeholder="e.g. Python Backend Developer" maxlength="150">
+            <div class="form-text small">Optional — used to tailor AI suggestions and ATS checks.</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold small text-secondary">Layout Template</label>
+            <div class="d-flex flex-column gap-2">
+              <label class="form-check p-3 border rounded-3 bg-light d-flex align-items-start gap-2 mb-0" for="tplClassic" style="cursor:pointer;">
+                <input class="form-check-input mt-1 ms-0" type="radio" name="template_id" id="tplClassic" value="ats_classic" {% if (template_id or 'ats_classic') == 'ats_classic' %}checked{% endif %}>
+                <span>
+                  <span class="fw-semibold text-dark d-block">Classic ATS Single Column</span>
+                  <span class="text-muted small">Centered header with clean linear structure for maximum ATS compatibility.</span>
+                </span>
+              </label>
+
+              <label class="form-check p-3 border rounded-3 d-flex align-items-start gap-2 mb-0" for="tplModern" style="cursor:pointer;">
+                <input class="form-check-input mt-1 ms-0" type="radio" name="template_id" id="tplModern" value="modern_clean" {% if template_id == 'modern_clean' %}checked{% endif %}>
+                <span>
+                  <span class="fw-semibold text-dark d-block">Modern Clean Accent</span>
+                  <span class="text-muted small">Left-aligned header with crisp accent divider lines.</span>
+                </span>
+              </label>
+
+              <label class="form-check p-3 border rounded-3 d-flex align-items-start gap-2 mb-0" for="tplMinimal" style="cursor:pointer;">
+                <input class="form-check-input mt-1 ms-0" type="radio" name="template_id" id="tplMinimal" value="minimal_clean" {% if template_id == 'minimal_clean' %}checked{% endif %}>
+                <span>
+                  <span class="fw-semibold text-dark d-block">Minimal Typographic</span>
+                  <span class="text-muted small">Airy layout focused purely on clean hierarchy and whitespace.</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary px-3">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4 shadow-sm">
+              <i class="bi bi-arrow-right-circle me-1"></i> Open Resume Builder
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

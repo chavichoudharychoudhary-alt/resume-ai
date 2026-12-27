@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile | RESUMIFY AI{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 p-md-5 bg-white">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-2 border-bottom">
+          <div>
+            <h2 class="fw-bold text-dark mb-1">Candidate Profile</h2>
+            <p class="text-secondary small mb-0">Your personal contact details stored in the database and used for new resumes.</p>
+          </div>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+            <i class="bi bi-person-badge me-1"></i> User #{{ user.id }}
+          </span>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="name" class="form-label fw-semibold small text-secondary">Full Name</label>
+              <input type="text" class="form-control" id="name" name="name" value="{{ user.name }}" maxlength="100" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small text-secondary">Email Address</label>
+              <input type="email" class="form-control bg-light" value="{{ user.email }}" disabled>
+              <small class="text-muted">Email is linked to account authentication.</small>
+            </div>
+
+            <div class="col-md-6">
+              <label for="phone" class="form-label fw-semibold small text-secondary">Phone Number</label>
+              <input type="text" class="form-control" id="phone" name="phone" value="{{ profile.phone or '' }}" placeholder="Enter phone number" maxlength="30">
+            </div>
+
+            <div class="col-md-6">
+              <label for="location" class="form-label fw-semibold small text-secondary">City, State / Country</label>
+              <input type="text" class="form-control" id="location" name="location" value="{{ profile.location or '' }}" placeholder="City, Country" maxlength="120">
+            </div>
+
+            <div class="col-12">
+              <label for="headline" class="form-label fw-semibold small text-secondary">Headline / Career Objective</label>
+              <input type="text" class="form-control" id="headline" name="headline" value="{{ profile.headline or '' }}" placeholder="Your current role or goal" maxlength="150">
+            </div>
+
+            <div class="col-md-4">
+              <label for="linkedin" class="form-label fw-semibold small text-secondary">LinkedIn Profile URL</label>
+              <input type="url" class="form-control" id="linkedin" name="linkedin" value="{{ profile.linkedin or '' }}" placeholder="https://linkedin.com/in/..." maxlength="255">
+            </div>
+
+            <div class="col-md-4">
+              <label for="github" class="form-label fw-semibold small text-secondary">GitHub Profile URL</label>
+              <input type="url" class="form-control" id="github" name="github" value="{{ profile.github or '' }}" placeholder="https://github.com/..." maxlength="255">
+            </div>
+
+            <div class="col-md-4">
+              <label for="portfolio" class="form-label fw-semibold small text-secondary">Portfolio Website URL</label>
+              <input type="url" class="form-control" id="portfolio" name="portfolio" value="{{ profile.portfolio or '' }}" placeholder="https://your-site.com" maxlength="255">
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-end gap-2">
+            <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary px-4">Back to Dashboard</a>
+            <button type="submit" class="btn btn-primary px-4 shadow-sm">Save Profile Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

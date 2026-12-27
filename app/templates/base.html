@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="description" content="RESUMIFY AI - AI-Powered Resume Builder & ATS Career Platform.">
+  <title>{% block title %}RESUMIFY AI | Build Smarter. Apply Better.{% endblock %}</title>
+
+  <!-- Google Fonts & Bootstrap 5 & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <!-- Custom Modern Design System & Favicon -->
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+  <!-- Top Glassmorphism Navigation Bar -->
+  <nav class="navbar navbar-expand-lg navbar-dark glass-navbar sticky-top py-2" id="main-navbar">
+    <div class="container-fluid px-3 px-lg-4">
+      <a class="navbar-brand d-flex align-items-center gap-2 min-w-0 me-2" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='images/college/shobhit_logo.png') }}" alt="Shobhit University" class="brand-logo-img rounded-circle bg-white p-1 shadow-sm border border-warning">
+        <div class="d-flex flex-column min-w-0">
+          <span class="fw-bold tracking-tight text-white fs-5 brand-font lh-1">RESUMIFY<span class="text-gradient">.AI</span></span>
+          <span class="text-white-50 fw-semibold brand-subtitle d-none d-sm-block">SHOBHIT UNIVERSITY &bull; CSE</span>
+        </div>
+      </a>
+
+      <button class="navbar-toggler border-0 shadow-none text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+        <i class="bi bi-list fs-3"></i>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navMain">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-1 align-items-lg-center">
+          <li class="nav-item">
+            <a class="nav-link text-white-50 px-3 py-2 rounded-2 hover-bg" href="{{ url_for('index') }}">
+              <i class="bi bi-house-door me-1"></i> Home
+            </a>
+          </li>
+          {% if current_user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link text-white-50 px-3 py-2 rounded-2 hover-bg" href="{{ url_for('dashboard.index') }}">
+              <i class="bi bi-grid-fill me-1 text-primary"></i> Dashboard
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link text-white-50 px-3 py-2 rounded-2 hover-bg" href="{{ url_for('resume.new') }}">
+              <i class="bi bi-plus-circle me-1 text-info"></i> New Resume
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 pt-2 pt-lg-0 border-top border-secondary border-opacity-25 border-lg-0">
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('auth.profile') }}" class="btn btn-sm btn-outline-light px-3 py-1 rounded-pill d-flex align-items-center gap-2">
+              <span class="pulse-dot pulse-green"></span>
+              <span>{{ current_user.name.split()[0] }}</span>
+            </a>
+            <form method="POST" action="{{ url_for('auth.logout') }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger px-3 py-1 rounded-pill" title="Log Out">
+                <i class="bi bi-box-arrow-right"></i>
+              </button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-sm text-white px-3 py-1">Log In</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-ai-magic px-3 py-1 rounded-pill">
+              Get Started <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Global Flash Notifications -->
+  <div class="container-fluid px-lg-4 mt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show card-modern shadow-sm border-0 d-flex align-items-center gap-2 py-3" role="alert">
+            <i class="bi bi-info-circle-fill fs-5"></i>
+            <div>{{ message }}</div>
+            <button type="button" class="btn-close ms-auto shadow-none" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- Dynamic Content Slot -->
+  <main class="flex-grow-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Toast Container for Inline Feedback -->
+  <div class="toast-container" id="app-toast-container"></div>
+
+  <!-- Modern SaaS Footer with College Branding -->
+  <footer class="bg-dark text-white-50 py-4 py-md-5 mt-auto border-top border-secondary border-opacity-25">
+    <div class="container">
+      <div class="row g-4 align-items-center justify-content-between">
+        <div class="col-md-7 text-center text-md-start">
+          <div class="mb-3">
+            <img src="{{ url_for('static', filename='images/college/shobhit_banner.png') }}" alt="Shobhit Deemed to be University" class="campus-banner-img bg-white rounded-2 p-1 shadow-sm">
+          </div>
+          <div class="d-flex align-items-center gap-2 justify-content-center justify-content-md-start mb-1">
+            <span class="fw-bold text-white fs-5 brand-font">RESUMIFY<span class="text-gradient">.AI</span></span>
+            <span class="badge bg-primary bg-opacity-25 text-info border border-primary border-opacity-25 small">Major Project 2026</span>
+          </div>
+          <p class="small text-secondary mb-0">
+            B.Tech Computer Science &amp; Engineering project at <strong>Shobhit Institute of Engineering &amp; Technology (Deemed-to-be-University)</strong>, Meerut.
+          </p>
+        </div>
+        <div class="col-md-5 text-center text-md-end">
+          <div class="d-flex flex-wrap justify-content-center justify-content-md-end gap-2 mb-2">
+            <span class="badge bg-secondary bg-opacity-25 text-white-50 border border-secondary border-opacity-25">Flask + SQLAlchemy</span>
+            <span class="badge bg-secondary bg-opacity-25 text-white-50 border border-secondary border-opacity-25">ReportLab PDF</span>
+            <span class="badge bg-secondary bg-opacity-25 text-white-50 border border-secondary border-opacity-25">python-docx</span>
+            <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">Shobhit CSE</span>
+          </div>
+          <div class="small text-secondary">&copy; 2026 Department of CSE, Shobhit University</div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    (function syncNavHeight() {
+      const nav = document.getElementById('main-navbar');
+      if (!nav) return;
+      const update = () => document.documentElement.style.setProperty('--nav-height', `${nav.offsetHeight}px`);
+      update();
+      window.addEventListener('resize', update);
+      if (window.ResizeObserver) new ResizeObserver(update).observe(nav);
+    })();
+
+    window.showAppToast = function(message, type = 'info') {
+      const container = document.getElementById('app-toast-container');
+      if (!container) return;
+      const colorMap = {
+        success: 'text-bg-success',
+        danger: 'text-bg-danger',
+        warning: 'text-bg-warning',
+        info: 'text-bg-dark',
+      };
+      const el = document.createElement('div');
+      el.className = `toast align-items-center ${colorMap[type] || 'text-bg-dark'} border-0 shadow`;
+      el.setAttribute('role', 'alert');
+      const wrap = document.createElement('div');
+      wrap.className = 'd-flex';
+      const body = document.createElement('div');
+      body.className = 'toast-body small';
+      body.textContent = message;
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'btn-close btn-close-white me-2 m-auto';
+      closeBtn.setAttribute('data-bs-dismiss', 'toast');
+      wrap.appendChild(body);
+      wrap.appendChild(closeBtn);
+      el.appendChild(wrap);
+      container.appendChild(el);
+      const toast = new bootstrap.Toast(el, { delay: 3000 });
+      toast.show();
+      el.addEventListener('hidden.bs.toast', () => el.remove());
+    };
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

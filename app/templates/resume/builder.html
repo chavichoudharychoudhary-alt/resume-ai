@@ -1,0 +1,557 @@
+{% extends "base.html" %}
+
+{% block title %}Builder: {{ resume.title }} | RESUMIFY AI{% endblock %}
+
+{% block extra_css %}
+<style>
+  body {
+    background-color: #f1f5f9;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top Application Toolbar (sticky on desktop, static on mobile so it never hides viewport) -->
+<div class="bg-white border-bottom builder-toolbar py-2 px-2 px-sm-3 shadow-sm">
+  <div class="container-fluid px-lg-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+
+    <!-- Left: Title, Target Role & Real Save Status -->
+    <div class="d-flex align-items-center gap-2 gap-sm-3 builder-meta-group">
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2 flex-shrink-0" title="Back to Dashboard">
+        <i class="bi bi-chevron-left"></i>
+      </a>
+      <div class="min-w-0 flex-grow-1">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <input type="text" id="resume-title-input" class="form-control form-control-sm fw-bold border-0 bg-transparent px-1 fs-6 text-dark builder-title-input" value="{{ resume_data.title }}" placeholder="Resume title" title="Click to rename resume" maxlength="150">
+          <span id="save-status-indicator" class="d-inline-flex align-items-center gap-1 small text-muted flex-shrink-0">
+            <span class="pulse-dot pulse-green"></span>
+            <span id="save-status-text">All changes saved</span>
+          </span>
+        </div>
+        <div class="d-flex align-items-center gap-1 small text-muted">
+          <span class="flex-shrink-0">Target:</span>
+          <input type="text" id="target-role-input" class="form-control form-control-sm border-0 bg-transparent p-0 text-primary fw-semibold builder-role-input" value="{{ resume_data.target_role }}" placeholder="Set target role" maxlength="150">
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="builder-actions-group">
+      <a href="{{ url_for('analyzer.analyze', id=resume.id) }}" class="text-decoration-none" title="Open Full ATS Audit">
+        <span id="ats-score-pill" class="badge {% if ats.total_score >= 75 %}bg-success text-success border-success{% elif ats.total_score >= 50 %}bg-warning text-warning border-warning{% else %}bg-danger text-danger border-danger{% endif %} bg-opacity-25 border border-opacity-25 py-2 px-2 px-sm-3 rounded-pill fw-bold">
+          <i class="bi bi-shield-check me-1"></i> ATS: {{ ats.total_score }}/100
+        </span>
+      </a>
+
+      <div class="btn-group btn-group-sm rounded-pill border bg-light p-1 d-none d-lg-inline-flex">
+        <button type="button" class="btn btn-sm btn-light border-0 py-0 px-2" onclick="adjustCanvasZoom(-0.1)" title="Zoom Out"><i class="bi bi-dash"></i></button>
+        <span id="zoom-level-text" class="px-2 small fw-semibold text-secondary d-flex align-items-center">100%</span>
+        <button type="button" class="btn btn-sm btn-light border-0 py-0 px-2" onclick="adjustCanvasZoom(0.1)" title="Zoom In"><i class="bi bi-plus"></i></button>
+      </div>
+
+      <button type="button" id="btn-save-pdf" class="btn btn-danger btn-sm rounded-pill px-3 shadow-sm fw-semibold" title="Save resume and download PDF">
+        <i class="bi bi-file-earmark-pdf-fill me-1"></i> PDF
+      </button>
+
+      <button type="button" id="btn-save-resume" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm" title="Save changes (Ctrl+S)">
+        <i class="bi bi-cloud-arrow-up-fill me-1"></i> Save
+      </button>
+
+      <button type="button" id="btn-save-docx" class="btn btn-outline-primary btn-sm rounded-pill px-3" title="Save resume and download Word document">
+        <i class="bi bi-file-earmark-word-fill me-1"></i> Word
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Main Split Screen Workspace -->
+<div class="container-fluid px-2 px-sm-3 px-lg-3 py-3 builder-viewport">
+  <!-- Mobile / Tablet Edit vs Preview Switcher -->
+  <div class="mobile-mode-switcher d-lg-none mb-3 shadow-sm" role="tablist" aria-label="Builder view mode">
+    <button type="button" class="btn active" id="mobile-toggle-edit" onclick="switchMobileView('edit')">
+      <i class="bi bi-pencil-square me-1"></i> Edit Form
+    </button>
+    <button type="button" class="btn" id="mobile-toggle-preview" onclick="switchMobileView('preview')">
+      <i class="bi bi-eye me-1"></i> Live Preview
+    </button>
+  </div>
+
+  <div class="row g-3">
+
+    <!-- LEFT SIDE: Tabbed Dynamic Form Engine -->
+    <div class="col-lg-5 col-xl-5 d-flex flex-column builder-column-form" id="builder-form-column">
+
+      <!-- Wrapped Pill Tabs (no clipping or ugly scrollbar) -->
+      <div class="builder-nav-tabs mb-3 shadow-sm flex-shrink-0" role="tablist">
+        <button type="button" class="nav-link active" data-tab="tab-contact" onclick="switchSectionTab('tab-contact', this)"><i class="bi bi-person me-1"></i> Contact</button>
+        <button type="button" class="nav-link" data-tab="tab-summary" onclick="switchSectionTab('tab-summary', this)"><i class="bi bi-card-text me-1"></i> Summary</button>
+        <button type="button" class="nav-link" data-tab="tab-skills" onclick="switchSectionTab('tab-skills', this)"><i class="bi bi-code-slash me-1"></i> Skills</button>
+        <button type="button" class="nav-link" data-tab="tab-experience" onclick="switchSectionTab('tab-experience', this)"><i class="bi bi-briefcase me-1"></i> Experience</button>
+        <button type="button" class="nav-link" data-tab="tab-projects" onclick="switchSectionTab('tab-projects', this)"><i class="bi bi-folder me-1"></i> Projects</button>
+        <button type="button" class="nav-link" data-tab="tab-education" onclick="switchSectionTab('tab-education', this)"><i class="bi bi-mortarboard me-1"></i> Education</button>
+        <button type="button" class="nav-link" data-tab="tab-certs" onclick="switchSectionTab('tab-certs', this)"><i class="bi bi-award me-1"></i> Certs</button>
+        <button type="button" class="nav-link" data-tab="tab-theme" onclick="switchSectionTab('tab-theme', this)"><i class="bi bi-palette me-1"></i> Style</button>
+      </div>
+
+      <!-- Tab Content Panels -->
+      <div class="flex-grow-1 pe-lg-1 builder-form-scroll" id="builder-form-scrollable">
+        <form id="builder-form" onsubmit="return false;">
+
+          <!-- TAB 1: Contact Details -->
+          <div class="tab-panel" id="tab-contact">
+            <div class="card card-modern p-3 p-sm-4 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-person-lines-fill text-primary fs-5"></i>
+                <h5 class="fw-bold mb-0 text-dark">Personal &amp; Contact Details</h5>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="small text-secondary fw-semibold">Full Name</label>
+                  <input type="text" id="full-name-input" class="form-control" value="{{ resume_data.full_name }}" placeholder="Your full name" maxlength="120">
+                </div>
+                <div class="col-md-6">
+                  <label class="small text-secondary fw-semibold">Email Address</label>
+                  <input type="email" id="email-input" class="form-control" value="{{ resume_data.email }}" placeholder="you@example.com" maxlength="120">
+                </div>
+                <div class="col-md-6">
+                  <label class="small text-secondary fw-semibold">Phone Number</label>
+                  <input type="text" id="phone-input" class="form-control" value="{{ resume_data.phone }}" placeholder="+91 ..." maxlength="50">
+                </div>
+                <div class="col-md-6">
+                  <label class="small text-secondary fw-semibold">City, Country</label>
+                  <input type="text" id="location-input" class="form-control" value="{{ resume_data.location }}" placeholder="City, Country" maxlength="120">
+                </div>
+                <div class="col-12">
+                  <label class="small text-secondary fw-semibold">LinkedIn Profile URL</label>
+                  <input type="url" id="linkedin-input" class="form-control" value="{{ resume_data.linkedin }}" placeholder="https://linkedin.com/in/your-handle" maxlength="255">
+                </div>
+                <div class="col-12">
+                  <label class="small text-secondary fw-semibold">GitHub Profile URL</label>
+                  <input type="url" id="github-input" class="form-control" value="{{ resume_data.github }}" placeholder="https://github.com/your-handle" maxlength="255">
+                </div>
+                <div class="col-12">
+                  <label class="small text-secondary fw-semibold">Portfolio URL</label>
+                  <input type="url" id="portfolio-input" class="form-control" value="{{ resume_data.portfolio }}" placeholder="https://your-portfolio.com" maxlength="255">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Professional Summary -->
+          <div class="tab-panel d-none" id="tab-summary">
+            <div class="card card-modern p-3 p-sm-4 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-card-text text-primary fs-5"></i>
+                  <h5 class="fw-bold mb-0 text-dark">Professional Summary</h5>
+                </div>
+                <button type="button" id="btn-ai-summary" class="btn btn-ai-magic btn-sm px-3 rounded-pill">
+                  <i class="bi bi-stars me-1"></i> AI Polish
+                </button>
+              </div>
+              <p class="small text-secondary mb-2">Write 2–3 concise lines highlighting your core strengths and target role.</p>
+              <textarea id="summary-input" class="form-control" rows="6" maxlength="2000" placeholder="Enter your professional summary here...">{{ resume_data.summary }}</textarea>
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btn-toggle-ai-history">
+                  <i class="bi bi-clock-history me-1"></i> View AI Suggestion History
+                </button>
+                <small class="text-muted" id="summary-char-count">{{ resume_data.summary|length }}/2000</small>
+              </div>
+              <div id="ai-history-panel" class="d-none mt-3 pt-3 border-top"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Skills (Full-width readable layout + Jinja2 dict bug fixed!) -->
+          <div class="tab-panel d-none" id="tab-skills">
+            <div class="card card-modern p-3 p-sm-4 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-code-slash text-primary fs-5"></i>
+                  <h5 class="fw-bold mb-0 text-dark">Technical Competencies</h5>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="addSkillItem()">
+                  <i class="bi bi-plus-lg me-1"></i> Add Category
+                </button>
+              </div>
+              <div id="skills-items-list">
+                {% for s in resume_data.sections.get('skills', []) %}
+                <div class="card p-3 mb-2 border rounded-3 skills-item-card bg-white shadow-sm">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold small text-primary"><i class="bi bi-tag me-1"></i> Skill Category</span>
+                    <button type="button" class="btn btn-link text-danger p-0" onclick="removeItemCard(this)" title="Remove category">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-12">
+                      <label class="small text-muted mb-1">Category Name</label>
+                      <input type="text" class="form-control form-control-sm skill-cat" value="{{ s.get('category', '') }}" placeholder="e.g. Programming Languages" maxlength="100">
+                    </div>
+                    <div class="col-12">
+                      <label class="small text-muted mb-1">Skills (comma separated)</label>
+                      <textarea class="form-control form-control-sm skill-items" rows="2" placeholder="e.g. Python, SQL, Flask, Git" maxlength="600">{{ s.get('items', '') }}</textarea>
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              <div class="section-empty-state text-center py-4 text-muted small {% if resume_data.sections.get('skills') %}d-none{% endif %}" data-empty-for="skills-items-list">
+                <i class="bi bi-code-slash fs-4 d-block mb-1 opacity-50"></i>
+                No skill categories added yet. Click <strong>Add Category</strong> to enter your real skills.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: Work Experience -->
+          <div class="tab-panel d-none" id="tab-experience">
+            <div class="card card-modern p-3 p-sm-4 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-briefcase text-primary fs-5"></i>
+                  <h5 class="fw-bold mb-0 text-dark">Work &amp; Internships</h5>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="addExperienceItem()">
+                  <i class="bi bi-plus-lg me-1"></i> Add Position
+                </button>
+              </div>
+              <div id="experience-items-list">
+                {% for exp in resume_data.sections.get('experience', []) %}
+                <div class="card p-3 mb-3 border rounded-3 experience-item-card bg-white shadow-sm">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold small text-primary"><i class="bi bi-building me-1"></i> Role Details</span>
+                    <button type="button" class="btn btn-link text-danger p-0" onclick="removeItemCard(this)" title="Remove role">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                      <input type="text" class="form-control form-control-sm exp-role" value="{{ exp.get('role', '') }}" placeholder="Role / Position" maxlength="150">
+                    </div>
+                    <div class="col-md-6">
+                      <input type="text" class="form-control form-control-sm exp-company" value="{{ exp.get('company', '') }}" placeholder="Company Name" maxlength="150">
+                    </div>
+                    <div class="col-md-6">
+                      <input type="text" class="form-control form-control-sm exp-duration" value="{{ exp.get('duration', '') }}" placeholder="Duration (e.g. Jun 2025 – Aug 2025)" maxlength="80">
+                    </div>
+                    <div class="col-md-6">
+                      <input type="text" class="form-control form-control-sm exp-location" value="{{ exp.get('location', '') }}" placeholder="Location / Remote" maxlength="120">
+                    </div>
+                  </div>
+                  <div class="bullets-wrapper">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <label class="small fw-semibold text-secondary mb-0">Impact Bullets:</label>
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="addBulletRow(this, 'exp-bullet')">+ Add Bullet</button>
+                    </div>
+                    {% for b in exp.get('bullets', []) %}
+                    <div class="bullet-row input-group input-group-sm mb-1">
+                      <input type="text" class="form-control bullet-input exp-bullet" value="{{ b }}" maxlength="500">
+                      <button type="button" class="btn btn-outline-primary" onclick="improveBullet(this)" title="AI Polish"><i class="bi bi-stars"></i></button>
+                      <button type="button" class="btn btn-outline-secondary" onclick="removeBulletRow(this)" title="Remove bullet"><i class="bi bi-x"></i></button>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              <div class="section-empty-state text-center py-4 text-muted small {% if resume_data.sections.get('experience') %}d-none{% endif %}" data-empty-for="experience-items-list">
+                <i class="bi bi-briefcase fs-4 d-block mb-1 opacity-50"></i>
+                No experience entries yet. Click <strong>Add Position</strong> to add internships or jobs.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: Projects -->
+          <div class="tab-panel d-none" id="tab-projects">
+            <div class="card card-modern p-3 p-sm-4 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-folder-check text-primary fs-5"></i>
+                  <h5 class="fw-bold mb-0 text-dark">Technical Projects</h5>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="addProjectItem()">
+                  <i class="bi bi-plus-lg me-1"></i> Add Project
+                </button>
+              </div>
+              <div id="project-items-list">
+                {% for p in resume_data.sections.get('projects', []) %}
+                <div class="card p-3 mb-3 border rounded-3 project-item-card bg-white shadow-sm">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold small text-primary"><i class="bi bi-terminal me-1"></i> Project Entry</span>
+                    <button type="button" class="btn btn-link text-danger p-0" onclick="removeItemCard(this)" title="Remove project">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-12">
+                      <input type="text" class="form-control form-control-sm proj-name" value="{{ p.get('name', '') }}" placeholder="Project Title" maxlength="180">
+                    </div>
+                    <div class="col-md-6">
+                      <input type="text" class="form-control form-control-sm proj-tools" value="{{ p.get('tools', '') }}" placeholder="Tools / Tech Stack" maxlength="250">
+                    </div>
+                    <div class="col-md-6">
+                      <input type="url" class="form-control form-control-sm proj-link" value="{{ p.get('link', '') }}" placeholder="https://github.com/..." maxlength="255">
+                    </div>
+                  </div>
+                  <div class="bullets-wrapper">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <label class="small fw-semibold text-secondary mb-0">Accomplishments:</label>
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="addBulletRow(this, 'proj-bullet')">+ Add Bullet</button>
+                    </div>
+                    {% for b in p.get('bullets', []) %}
+                    <div class="bullet-row input-group input-group-sm mb-1">
+                      <input type="text" class="form-control bullet-input proj-bullet" value="{{ b }}" maxlength="500">
+                      <button type="button" class="btn btn-outline-primary" onclick="improveBullet(this)" title="AI Polish"><i class="bi bi-stars"></i></button>
+                      <button type="button" class="btn btn-outline-secondary" onclick="removeBulletRow(this)" title="Remove bullet"><i class="bi bi-x"></i></button>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              <div class="section-empty-state text-center py-4 text-muted small {% if resume_data.sections.get('projects') %}d-none{% endif %}" data-empty-for="project-items-list">
+                <i class="bi bi-folder fs-4 d-block mb-1 opacity-50"></i>
+                No projects added yet. Click <strong>Add Project</strong> to showcase your work.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 6: Education -->
+          <div class="tab-panel d-none" id="tab-education">
+            <div class="card card-modern p-3 p-sm-4 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-mortarboard text-primary fs-5"></i>
+                  <h5 class="fw-bold mb-0 text-dark">Education</h5>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="addEducationItem()">
+                  <i class="bi bi-plus-lg me-1"></i> Add Degree
+                </button>
+              </div>
+              <div id="education-items-list">
+                {% for edu in resume_data.sections.get('education', []) %}
+                <div class="card p-3 mb-3 border rounded-3 education-item-card bg-white shadow-sm">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold small text-primary"><i class="bi bi-book me-1"></i> Academic Entry</span>
+                    <button type="button" class="btn btn-link text-danger p-0" onclick="removeItemCard(this)" title="Remove education">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-12">
+                      <input type="text" class="form-control form-control-sm edu-degree" value="{{ edu.get('degree', '') }}" placeholder="Degree / Program" maxlength="180">
+                    </div>
+                    <div class="col-12">
+                      <input type="text" class="form-control form-control-sm edu-inst" value="{{ edu.get('institution', '') }}" placeholder="University / Institute" maxlength="200">
+                    </div>
+                    <div class="col-md-6">
+                      <input type="text" class="form-control form-control-sm edu-years" value="{{ edu.get('years', '') }}" placeholder="Years (e.g. 2022 – 2026)" maxlength="60">
+                    </div>
+                    <div class="col-md-6">
+                      <input type="text" class="form-control form-control-sm edu-grade" value="{{ edu.get('grade', '') }}" placeholder="CGPA / Percentage" maxlength="60">
+                    </div>
+                    <div class="col-12">
+                      <input type="text" class="form-control form-control-sm edu-details" value="{{ edu.get('details', '') }}" placeholder="Relevant Coursework / Honors (optional)" maxlength="600">
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              <div class="section-empty-state text-center py-4 text-muted small {% if resume_data.sections.get('education') %}d-none{% endif %}" data-empty-for="education-items-list">
+                <i class="bi bi-mortarboard fs-4 d-block mb-1 opacity-50"></i>
+                No education entries yet. Click <strong>Add Degree</strong> to add your schooling.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 7: Certifications (Dedicated Tab) -->
+          <div class="tab-panel d-none" id="tab-certs">
+            <div class="card card-modern p-3 p-sm-4 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-award text-primary fs-5"></i>
+                  <h5 class="fw-bold mb-0 text-dark">Certifications &amp; Achievements</h5>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="addCertificationItem()">
+                  <i class="bi bi-plus-lg me-1"></i> Add Cert
+                </button>
+              </div>
+              <div id="cert-items-list">
+                {% for c in resume_data.sections.get('certifications', []) %}
+                <div class="card p-3 mb-2 border rounded-3 cert-item-card bg-white shadow-sm">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold small text-primary"><i class="bi bi-shield-check me-1"></i> Certification</span>
+                    <button type="button" class="btn btn-link text-danger p-0" onclick="removeItemCard(this)" title="Remove certification">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-12">
+                      <input type="text" class="form-control form-control-sm cert-name" value="{{ c.get('name', '') }}" placeholder="Certification / Award Name" maxlength="200">
+                    </div>
+                    <div class="col-md-8">
+                      <input type="text" class="form-control form-control-sm cert-issuer" value="{{ c.get('issuer', '') }}" placeholder="Issuer / Organization" maxlength="180">
+                    </div>
+                    <div class="col-md-4">
+                      <input type="text" class="form-control form-control-sm cert-year" value="{{ c.get('year', '') }}" placeholder="Year" maxlength="30">
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              <div class="section-empty-state text-center py-4 text-muted small {% if resume_data.sections.get('certifications') %}d-none{% endif %}" data-empty-for="cert-items-list">
+                <i class="bi bi-award fs-4 d-block mb-1 opacity-50"></i>
+                No certifications added yet. Click <strong>Add Cert</strong> to include verified credentials.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 8: Style & Theme (Persisted in DB!) -->
+          <div class="tab-panel d-none" id="tab-theme">
+            <div class="card card-modern p-3 p-sm-4 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-palette text-primary fs-5"></i>
+                <h5 class="fw-bold mb-0 text-dark">Template &amp; Visual Theme</h5>
+              </div>
+
+              <div class="mb-4">
+                <label class="small fw-semibold text-secondary d-block mb-2">Structural Layout Template:</label>
+                <div class="d-flex flex-column gap-2">
+                  <label class="form-check p-2 px-3 border rounded-3 bg-light mb-0" style="cursor:pointer;">
+                    <input class="form-check-input me-2" type="radio" name="template_id" id="tplClassic" value="ats_classic" {% if resume_data.template_id == 'ats_classic' %}checked{% endif %}>
+                    <span class="form-check-label fw-semibold small">Classic ATS Single Column</span>
+                  </label>
+                  <label class="form-check p-2 px-3 border rounded-3 bg-light mb-0" style="cursor:pointer;">
+                    <input class="form-check-input me-2" type="radio" name="template_id" id="tplModern" value="modern_clean" {% if resume_data.template_id == 'modern_clean' %}checked{% endif %}>
+                    <span class="form-check-label fw-semibold small">Modern Tech Accent</span>
+                  </label>
+                  <label class="form-check p-2 px-3 border rounded-3 bg-light mb-0" style="cursor:pointer;">
+                    <input class="form-check-input me-2" type="radio" name="template_id" id="tplMinimal" value="minimal_clean" {% if resume_data.template_id == 'minimal_clean' %}checked{% endif %}>
+                    <span class="form-check-label fw-semibold small">Minimal Typographic</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="small fw-semibold text-secondary d-block mb-2">Document Accent Color (saved to PDF &amp; Word):</label>
+                <div class="d-flex gap-3 align-items-center flex-wrap" id="accent-swatches">
+                  {% set swatches = [('#0f172a', 'Deep Slate'), ('#2563eb', 'Royal Blue'), ('#059669', 'Emerald Green'), ('#7c3aed', 'Deep Violet'), ('#dc2626', 'Crimson')] %}
+                  {% for hex, label in swatches %}
+                  <button type="button" class="btn rounded-circle p-3 border accent-swatch {% if resume_data.accent_color == hex %}ring-active{% endif %}" data-accent="{{ hex }}" style="background: {{ hex }};" onclick="setThemeAccent('{{ hex }}', this)" title="{{ label }}"></button>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div>
+                <label class="small fw-semibold text-secondary d-block mb-2">Typography Family:</label>
+                <select class="form-select form-select-sm" id="theme-font-select" onchange="setThemeFont(this.value)">
+                  <option value="'Calibri', sans-serif" {% if resume_data.font_family == "'Calibri', sans-serif" %}selected{% endif %}>Standard Professional (Calibri)</option>
+                  <option value="'Plus Jakarta Sans', sans-serif" {% if resume_data.font_family == "'Plus Jakarta Sans', sans-serif" %}selected{% endif %}>Modern Clean (Plus Jakarta Sans)</option>
+                  <option value="'Georgia', serif" {% if resume_data.font_family == "'Georgia', serif" %}selected{% endif %}>Academic Serif (Georgia)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE: Real-Time Live Preview Canvas -->
+    <div class="col-lg-7 col-xl-7 d-flex flex-column builder-column-preview builder-mobile-hidden" id="builder-preview-column">
+      <div class="preview-canvas-wrapper flex-grow-1">
+        <div id="live-resume-paper"
+             class="resume-paper {% if resume_data.template_id == 'modern_clean' %}template-modern{% elif resume_data.template_id == 'minimal_clean' %}template-minimal{% endif %}"
+             style="--resume-accent: {{ resume_data.accent_color }}; --resume-font: {{ resume_data.font_family }}; font-family: {{ resume_data.font_family }};">
+
+          <!-- Header -->
+          <header class="resume-header">
+            <h1 id="pv-name">{{ resume_data.full_name or 'YOUR NAME' }}</h1>
+            <div class="resume-role" id="pv-role">{{ resume_data.target_role }}</div>
+            <div class="resume-contact" id="pv-contact"></div>
+          </header>
+
+          <!-- Fresh Empty Helper (screen-only, hidden when any content exists) -->
+          <div id="pv-empty-guide" class="text-center text-muted py-5 my-4 no-print d-none">
+            <i class="bi bi-file-earmark-text fs-1 opacity-50 d-block mb-2"></i>
+            <p class="small mb-0">Start filling in your details on the left — your live resume preview will update here automatically.</p>
+          </div>
+
+          <section class="resume-section" id="pv-summary-block">
+            <div class="resume-section-title">Professional Summary</div>
+            <p id="pv-summary" class="mb-0 text-dark"></p>
+          </section>
+
+          <section class="resume-section" id="pv-skills-block">
+            <div class="resume-section-title">Technical Skills</div>
+            <div id="pv-skills-container"></div>
+          </section>
+
+          <section class="resume-section" id="pv-education-block">
+            <div class="resume-section-title">Education</div>
+            <div id="pv-education-container"></div>
+          </section>
+
+          <section class="resume-section" id="pv-experience-block">
+            <div class="resume-section-title">Work Experience &amp; Internships</div>
+            <div id="pv-experience-container"></div>
+          </section>
+
+          <section class="resume-section" id="pv-projects-block">
+            <div class="resume-section-title">Key Projects</div>
+            <div id="pv-projects-container"></div>
+          </section>
+
+          <section class="resume-section" id="pv-cert-block">
+            <div class="resume-section-title">Certifications &amp; Achievements</div>
+            <div id="pv-cert-container"></div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- AI Suggestion Review Modal -->
+<div class="modal fade" id="aiSuggestionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content card-modern border-0 shadow-lg">
+      <div class="modal-header border-bottom py-3">
+        <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="ai-modal-title">
+          <i class="bi bi-stars text-primary"></i> Optimization Suggestion
+        </h5>
+        <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-2">
+          <span class="badge bg-primary-subtle text-primary border" id="ai-modal-source">Engine</span>
+          <div class="small text-muted mt-1" id="ai-modal-rationale"></div>
+        </div>
+        <label class="form-label small fw-semibold text-secondary mt-2">Review &amp; Edit Before Applying:</label>
+        <textarea id="ai-modal-suggestion-text" class="form-control" rows="4"></textarea>
+        <div class="form-text small text-muted mt-2">
+          <i class="bi bi-shield-check text-success me-1"></i> Review carefully to ensure every claim matches your real experience.
+        </div>
+      </div>
+      <div class="modal-footer border-top py-2 px-4">
+        <button type="button" id="ai-modal-reject-btn" class="btn btn-outline-secondary btn-sm rounded-pill" data-bs-dismiss="modal">Discard</button>
+        <button type="button" id="ai-modal-accept-btn" class="btn btn-ai-magic btn-sm px-3 rounded-pill shadow-sm">
+          <i class="bi bi-check-lg me-1"></i> Apply to Resume
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Safe JSON Embedding (no |safe XSS risk) -->
+<script id="resume-data-json" type="application/json">{{ resume_data|tojson }}</script>
+<script>
+  window.RESUME_ID = {{ resume.id|tojson }};
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/builder.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}RESUMIFY AI | AI-Powered Resume Builder &amp; ATS Career Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="position-relative overflow-hidden bg-dark text-white hero-college-banner" style="background: linear-gradient(135deg, rgba(10, 15, 30, 0.58) 0%, rgba(20, 25, 45, 0.52) 50%, rgba(5, 10, 25, 0.72) 100%), url('{{ url_for('static', filename='images/college/campus_building.jpg') }}') center center / cover no-repeat;">
+  <div class="container position-relative z-1 py-2 py-lg-4">
+    <div class="row align-items-center g-4 g-lg-5">
+
+      <!-- Left Column -->
+      <div class="col-lg-6 hero-content-glass p-3 p-sm-4 rounded-4" style="background: rgba(10, 15, 30, 0.52); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);">
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill border border-warning bg-dark bg-opacity-75 text-warning small fw-semibold mb-3 shadow-sm hero-badge">
+          <img src="{{ url_for('static', filename='images/college/shobhit_logo.png') }}" alt="Shobhit University" height="22" width="22" class="rounded-circle bg-white p-0.5 flex-shrink-0">
+          <span>Shobhit Deemed University &bull; B.Tech CSE Project 2026</span>
+        </div>
+
+        <h1 class="hero-title fw-extrabold tracking-tight text-white mb-3" style="text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);">
+          Resume Engineering <br>
+          <span class="text-gradient">Powered by Real Data.</span>
+        </h1>
+
+        <p class="hero-lead text-white mb-4" style="text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);">
+          Start completely fresh with your own verified skills, projects, and experience. Build ATS-readable resumes backed by Flask &amp; SQLite, analyze real job descriptions, and export clean PDF/DOCX documents on demand.
+        </p>
+
+        <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3 mb-4">
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('dashboard.index') }}" class="btn btn-ai-magic btn-lg px-4 rounded-pill shadow-lg">
+              <i class="bi bi-speedometer2 me-2"></i> Open Dashboard
+            </a>
+            <a href="{{ url_for('resume.new') }}" class="btn btn-outline-light btn-lg px-4 rounded-pill">
+              <i class="bi bi-plus-circle me-2"></i> Create Resume
+            </a>
+          {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-ai-magic btn-lg px-4 rounded-pill shadow-lg">
+              <i class="bi bi-rocket-takeoff-fill me-2"></i> Create Free Account
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4 rounded-pill">
+              <i class="bi bi-box-arrow-in-right me-2"></i> Log In
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="row g-2 g-sm-3 pt-3 border-top border-secondary border-opacity-25 small text-center text-sm-start">
+          <div class="col-4">
+            <div class="fw-bold hero-stat-value text-white">0 Presets</div>
+            <div class="text-white-50">100% Fresh Input</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold hero-stat-value text-gradient">5 Pillars</div>
+            <div class="text-white-50">ATS Weights</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold hero-stat-value text-info">PDF &amp; DOCX</div>
+            <div class="text-white-50">Server Export</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Platform Architecture Summary (no hardcoded fake user data) -->
+      <div class="col-lg-6">
+        <div class="card card-modern border-0 shadow-lg overflow-hidden" style="background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.14);">
+          <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom border-secondary border-opacity-25 bg-dark bg-opacity-50">
+            <div class="d-flex align-items-center gap-2">
+              <span class="rounded-circle bg-danger" style="width: 10px; height: 10px;"></span>
+              <span class="rounded-circle bg-warning" style="width: 10px; height: 10px;"></span>
+              <span class="rounded-circle bg-success" style="width: 10px; height: 10px;"></span>
+              <span class="small text-white-50 ms-2 font-monospace">workflow.pipeline</span>
+            </div>
+            <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-25 px-2 py-1 rounded-pill small">
+              Live Backend
+            </span>
+          </div>
+
+          <div class="p-4 text-white">
+            <h5 class="fw-bold mb-3">How Your Fresh Resume Flows</h5>
+            <div class="d-flex flex-column gap-3">
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-white bg-opacity-10">
+                <div class="badge bg-primary rounded-pill px-2 py-1">1</div>
+                <div>
+                  <div class="fw-semibold small">Register &amp; Save Profile</div>
+                  <div class="text-white-50 small">Isolated account with hashed passwords, CSRF protection, and empty workspace.</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-white bg-opacity-10">
+                <div class="badge bg-info text-dark rounded-pill px-2 py-1">2</div>
+                <div>
+                  <div class="fw-semibold small">Enter Your Genuine Data</div>
+                  <div class="text-white-50 small">Every field validates on the backend and persists straight into SQLite via SQLAlchemy.</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-white bg-opacity-10">
+                <div class="badge bg-success rounded-pill px-2 py-1">3</div>
+                <div>
+                  <div class="fw-semibold small">Scan JD &amp; Polish Bullets</div>
+                  <div class="text-white-50 small">Transparent keyword matching + fact-constrained Gemini/rule-based suggestions.</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-white bg-opacity-10">
+                <div class="badge bg-warning text-dark rounded-pill px-2 py-1">4</div>
+                <div>
+                  <div class="fw-semibold small">Stream Clean PDF &amp; DOCX</div>
+                  <div class="text-white-50 small">Generated in memory per request with XML-escaped ReportLab &amp; python-docx engines.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Core Capabilities Grid -->
+<div class="container py-4 py-md-5">
+  <div class="text-center mx-auto mb-4 mb-md-5" style="max-width: 720px;">
+    <div class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold mb-2">
+      ENGINEERED FOR REAL HIRING
+    </div>
+    <h2 class="section-heading fw-bold text-dark">Full-Stack Backend &amp; Honest ATS Guidance</h2>
+    <p class="text-secondary">No fake sample scores or hidden frontend state — every metric is computed server-side from your saved database record.</p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card card-modern card-hover h-100 p-4">
+        <div class="d-inline-flex p-3 rounded-4 bg-primary-subtle text-primary mb-3 fs-3">
+          <i class="bi bi-database-check"></i>
+        </div>
+        <h4 class="fw-bold text-dark mb-2">Database-First Builder</h4>
+        <p class="text-secondary small mb-3">
+          Changes auto-save with CSRF protection straight to Flask + SQLAlchemy. Reload anytime and your resume, styling, and ATS score come directly from SQLite.
+        </p>
+        <div class="mt-auto pt-3 border-top text-primary small fw-semibold">
+          <i class="bi bi-check-circle me-1"></i> Split-screen live preview
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card card-modern card-hover h-100 p-4">
+        <div class="d-inline-flex p-3 rounded-4 bg-success-subtle text-success mb-3 fs-3">
+          <i class="bi bi-cpu"></i>
+        </div>
+        <h4 class="fw-bold text-dark mb-2">Fact-Based AI Assistant</h4>
+        <p class="text-secondary small mb-3">
+          Polishes your own bullets and drafts summaries using only the role and skills you entered. Works with Gemini API when configured, or an honest offline rule engine.
+        </p>
+        <div class="mt-auto pt-3 border-top text-success small fw-semibold">
+          <i class="bi bi-shield-check me-1"></i> Human review &amp; status log
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card card-modern card-hover h-100 p-4">
+        <div class="d-inline-flex p-3 rounded-4 bg-warning-subtle text-warning mb-3 fs-3">
+          <i class="bi bi-radar"></i>
+        </div>
+        <h4 class="fw-bold text-dark mb-2">Real JD Keyword Scanner</h4>
+        <p class="text-secondary small mb-3">
+          Paste any Job Description to store it in your account history and evaluate Sections (25), Keywords (30), Clarity (20), Consistency (15), and Formatting (10).
+        </p>
+        <div class="mt-auto pt-3 border-top text-warning small fw-semibold">
+          <i class="bi bi-graph-up-arrow me-1"></i> 0–100 weighted rubric
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Institutional Campus Showcase -->
+<div class="py-4 py-md-5 bg-white border-top">
+  <div class="container">
+    <div class="card card-modern p-3 p-sm-4 p-lg-5 border-0 shadow-sm" style="background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);">
+      <div class="row align-items-center g-4 g-lg-5">
+        <div class="col-lg-6">
+          <div class="position-relative rounded-4 overflow-hidden shadow border border-2 border-white">
+            <img src="{{ url_for('static', filename='images/college/campus_building.jpg') }}" alt="Shobhit University Campus Building" class="img-fluid w-100" style="object-fit: cover; max-height: 360px;">
+            <div class="position-absolute bottom-0 start-0 end-0 p-3" style="background: linear-gradient(to top, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0));">
+              <div class="d-flex align-items-center gap-2">
+                <img src="{{ url_for('static', filename='images/college/shobhit_logo.png') }}" alt="Logo" height="32" width="32" class="rounded-circle bg-white p-1 flex-shrink-0">
+                <div class="min-w-0">
+                  <div class="text-white fw-bold small">Shobhit Institute of Engineering &amp; Technology</div>
+                  <div class="text-warning small" style="font-size: 0.75rem;">Deemed-to-be-University &bull; Meerut</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="mb-3">
+            <img src="{{ url_for('static', filename='images/college/shobhit_banner.png') }}" alt="Shobhit Deemed to be University" class="campus-banner-img bg-white rounded-3 p-1 shadow-sm border mb-2">
+          </div>
+          <h2 class="section-heading fw-bold text-dark tracking-tight mb-3">
+            Built for Placement Readiness
+          </h2>
+          <p class="text-secondary mb-4">
+            A privacy-first full-stack web application designed with clean modular separation of models, services, routes, and automated pytest verification.
+          </p>
+          <div class="row g-3 small">
+            <div class="col-sm-6">
+              <div class="p-3 rounded-3 bg-white border h-100">
+                <i class="bi bi-shield-lock-fill text-primary fs-5"></i>
+                <div class="fw-bold text-dark mt-1">CSRF &amp; User Isolation</div>
+                <div class="text-muted">Per-user ownership enforced server-side.</div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="p-3 rounded-3 bg-white border h-100">
+                <i class="bi bi-file-earmark-check-fill text-success fs-5"></i>
+                <div class="fw-bold text-dark mt-1">On-Demand Exports</div>
+                <div class="text-muted">Fresh PDF &amp; DOCX streamed safely in memory.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

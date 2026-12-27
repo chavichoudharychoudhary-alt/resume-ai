@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Log In | RESUMIFY AI{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 p-md-5 bg-white">
+        <div class="text-center mb-4">
+          <div class="brand-badge bg-primary text-white rounded-3 px-3 py-2 d-inline-block fw-bold fs-4 mb-2">R</div>
+          <h2 class="fw-bold text-dark">Welcome back</h2>
+          <p class="text-secondary small">Log in to access your saved resumes.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="email" class="form-label fw-semibold text-secondary small">Email address</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+              <input type="email" class="form-control border-start-0" id="email" name="email" placeholder="you@example.com" required autofocus>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="password" class="form-label fw-semibold text-secondary small">Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+              <input type="password" class="form-control border-start-0" id="password" name="password" placeholder="Enter your password" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-sm mb-3">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Log In
+          </button>
+
+          <div class="text-center text-secondary small">
+            Don't have an account yet?
+            <a href="{{ url_for('auth.register') }}" class="text-primary fw-semibold text-decoration-none">Create account</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

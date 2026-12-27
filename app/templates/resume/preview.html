@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Preview: {{ resume.title }} | RESUMIFY AI{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 no-print gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Dashboard
+      </a>
+      <a href="{{ url_for('resume.builder', id=resume.id) }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-pencil-square me-1"></i> Edit in Builder
+      </a>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button" onclick="window.print();" class="btn btn-outline-dark btn-sm">
+        <i class="bi bi-printer me-1"></i> Print
+      </button>
+      <a href="{{ url_for('resume.export_pdf', id=resume.id) }}" class="btn btn-danger btn-sm shadow-sm">
+        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Download PDF
+      </a>
+      <a href="{{ url_for('resume.export_docx', id=resume.id) }}" class="btn btn-primary btn-sm shadow-sm">
+        <i class="bi bi-file-earmark-word-fill me-1"></i> Download DOCX
+      </a>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-center">
+    <div class="resume-paper {% if resume_data.template_id == 'modern_clean' %}template-modern{% elif resume_data.template_id == 'minimal_clean' %}template-minimal{% endif %}"
+         style="--resume-accent: {{ resume_data.accent_color }}; --resume-font: {{ resume_data.font_family }}; font-family: {{ resume_data.font_family }};">
+
+      <!-- Header -->
+      <header class="resume-header">
+        <h1>{{ resume_data.full_name or 'YOUR NAME' }}</h1>
+        {% if resume_data.target_role %}
+        <div class="resume-role">{{ resume_data.target_role }}</div>
+        {% endif %}
+        <div class="resume-contact">
+          {% set contact_items = [resume_data.email, resume_data.phone, resume_data.location, resume_data.linkedin, resume_data.github, resume_data.portfolio] | select | list %}
+          {% for item in contact_items %}
+            <span>{% if not loop.first %}&bull; {% endif %}{{ item }}</span>
+          {% endfor %}
+        </div>
+      </header>
+
+      {% if resume_data.summary %}
+      <section class="resume-section">
+        <div class="resume-section-title">Professional Summary</div>
+        <p class="mb-0 text-dark">{{ resume_data.summary }}</p>
+      </section>
+      {% endif %}
+
+      {% if resume_data.sections.get('skills') %}
+      <section class="resume-section">
+        <div class="resume-section-title">Technical Skills</div>
+        {% for s in resume_data.sections.get('skills', []) %}
+        <div class="mb-1">
+          {% if s.get('category') %}<strong>{{ s.get('category') }}:</strong> {% endif %}{{ s.get('items', '') }}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if resume_data.sections.get('education') %}
+      <section class="resume-section">
+        <div class="resume-section-title">Education</div>
+        {% for edu in resume_data.sections.get('education', []) %}
+        <div class="mb-2">
+          <div class="resume-row-head">
+            <span class="resume-item-title">{{ edu.get('degree', '') }}</span>
+            <span class="text-secondary small">{{ edu.get('years', '') }}</span>
+          </div>
+          <div class="resume-item-sub">{{ edu.get('institution', '') }}{% if edu.get('grade') %} &bull; Grade: {{ edu.get('grade') }}{% endif %}</div>
+          {% if edu.get('details') %}<div class="small text-secondary mt-1">{{ edu.get('details') }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if resume_data.sections.get('experience') %}
+      <section class="resume-section">
+        <div class="resume-section-title">Work Experience &amp; Internships</div>
+        {% for exp in resume_data.sections.get('experience', []) %}
+        <div class="mb-2">
+          <div class="resume-row-head">
+            <span class="resume-item-title">{{ exp.get('role', '') }}{% if exp.get('company') %} &mdash; <span class="fw-normal text-secondary">{{ exp.get('company') }}</span>{% endif %}</span>
+            <span class="text-secondary small">{{ exp.get('duration', '') }}</span>
+          </div>
+          {% if exp.get('location') %}<div class="resume-item-sub">{{ exp.get('location') }}</div>{% endif %}
+          {% if exp.get('bullets') %}
+          <ul>
+            {% for b in exp.get('bullets', []) %}
+            <li>{{ b }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if resume_data.sections.get('projects') %}
+      <section class="resume-section">
+        <div class="resume-section-title">Key Projects</div>
+        {% for p in resume_data.sections.get('projects', []) %}
+        <div class="mb-2">
+          <div class="resume-row-head">
+            <span class="resume-item-title">{{ p.get('name', '') }}{% if p.get('tools') %} <span class="fw-normal text-secondary small">| {{ p.get('tools') }}</span>{% endif %}</span>
+            {% if p.get('link') %}<span class="small text-muted">{{ p.get('link') }}</span>{% endif %}
+          </div>
+          {% if p.get('bullets') %}
+          <ul>
+            {% for b in p.get('bullets', []) %}
+            <li>{{ b }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if resume_data.sections.get('certifications') %}
+      <section class="resume-section">
+        <div class="resume-section-title">Certifications &amp; Achievements</div>
+        <ul>
+          {% for c in resume_data.sections.get('certifications', []) %}
+          <li><strong>{{ c.get('name', '') }}</strong>{% if c.get('issuer') %} &mdash; {{ c.get('issuer') }}{% endif %}{% if c.get('year') %} ({{ c.get('year') }}){% endif %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}
