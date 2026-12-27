@@ -8,6 +8,8 @@ from app.extensions import db, csrf, login_manager
 
 def _ensure_sqlite_schema():
     """Safely add newly introduced columns on existing SQLite databases."""
+    if db.engine.dialect.name != 'sqlite':
+        return
     inspector = inspect(db.engine)
     if 'resumes' not in inspector.get_table_names():
         return

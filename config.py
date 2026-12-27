@@ -14,6 +14,8 @@ def _resolve_database_uri():
     raw_url = os.environ.get('DATABASE_URL', '').strip()
     if not raw_url:
         return f"sqlite:///{(INSTANCE_DIR / 'resumify.db').as_posix()}"
+    if raw_url.startswith('postgres://'):
+        return raw_url.replace('postgres://', 'postgresql://', 1)
     if raw_url.startswith('sqlite:///') and raw_url != 'sqlite:///:memory:':
         db_part = raw_url[len('sqlite:///'):]
         db_path = Path(db_part)
@@ -26,6 +28,7 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-only-change-secret-key-in-production'
     SQLALCHEMY_DATABASE_URI = _resolve_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True}
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB max
     GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
     GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-2.0-flash').strip()
