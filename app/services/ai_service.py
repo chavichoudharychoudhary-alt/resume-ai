@@ -13,8 +13,8 @@ def _get_api_key():
 
 def _get_model():
     if has_app_context():
-        return (current_app.config.get('GEMINI_MODEL') or os.environ.get('GEMINI_MODEL', 'gemini-2.0-flash')).strip()
-    return os.environ.get('GEMINI_MODEL', 'gemini-2.0-flash').strip()
+        return (current_app.config.get('GEMINI_MODEL') or os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')).strip()
+    return os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip()
 
 
 def _log_warning(msg):
@@ -101,12 +101,12 @@ def generate_summary_suggestion(name, role, skills_str, raw_summary=''):
                 '4. Return plain text only without quotes or markdown.\n'
             )
             model = _get_model()
-            url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}'
+            url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
             payload = {
                 'contents': [{'parts': [{'text': prompt}]}],
-                'generationConfig': {'temperature': 0.35, 'maxOutputTokens': 220},
+                'generationConfig': {'temperature': 0.35, 'maxOutputTokens': 512},
             }
-            res = requests.post(url, json=payload, timeout=10)
+            res = requests.post(url, json=payload, headers={'x-goog-api-key': api_key}, timeout=15)
             if res.status_code == 200:
                 data = res.json()
                 text = data['candidates'][0]['content']['parts'][0]['text'].strip()
@@ -172,12 +172,12 @@ def improve_bullet_point(bullet_text, role_or_project='Project'):
                 '3. Output exactly one plain-text line without leading bullet symbols.\n'
             )
             model = _get_model()
-            url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}'
+            url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
             payload = {
                 'contents': [{'parts': [{'text': prompt}]}],
-                'generationConfig': {'temperature': 0.25, 'maxOutputTokens': 120},
+                'generationConfig': {'temperature': 0.25, 'maxOutputTokens': 256},
             }
-            res = requests.post(url, json=payload, timeout=10)
+            res = requests.post(url, json=payload, headers={'x-goog-api-key': api_key}, timeout=15)
             if res.status_code == 200:
                 data = res.json()
                 text = data['candidates'][0]['content']['parts'][0]['text'].strip()
